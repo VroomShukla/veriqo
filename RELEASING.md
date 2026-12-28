@@ -35,10 +35,28 @@ Before the first release, the maintainer must also resolve the Code of Conduct e
 - Mark prerelease GitHub Releases as pre-release.
 - Keep release publishing manual until a separate approved task adds trusted publishing. Do not store an npm token in the repository.
 
+## Pre-release notices
+
+Temporary pre-release notices state that the current version is not yet tagged, released, or published on npm. They apply only before the first public release. Temporary pre-release notices must be updated or removed during the first-release PR, together with the tests that check them.
+
+Files with temporary pre-release notices to review:
+
+- `README.md`: release status and install instructions for the period before the first npm release.
+- `docs/quickstart.md`: release status and install instructions for the period before the first npm release.
+- `docs/upgrading.md`: release status and update instructions for the period before the first npm release.
+- `CHANGELOG.md`: the top-level release-status sentence, the `## 0.1.0 - Unreleased` heading, and pre-release wording in the current release entry.
+- `SECURITY.md`: supported-version status before the first public release.
+- `SUPPORT.md`: publication status and source-checkout instructions for the period before the first release.
+- `CONTRIBUTING.md`: publication status. Keep the standing rule that contributors do not create tags, GitHub Releases, or npm publications.
+- `RELEASING.md`: the "Current release status" section and current-state wording in the changelog rules.
+- `test/docs.test.js`: assertions for these pre-release notices.
+
+Historical release documentation must be preserved. This includes changelog entries and dated headings for released versions, published release notes, and conditional guidance for future releases, such as the rollback steps in this guide. Do not remove or rewrite those statements when you update temporary pre-release notices.
+
 ## Release checklist
 
 1. Confirm the Code of Conduct enforcement contact is filled in and all release-blocking repository settings are configured.
-2. Open a release PR that updates the version in `package.json` and `package-lock.json`, replaces `Unreleased` with the release date in `CHANGELOG.md`, and removes the "not yet published on npm" notes from `README.md`, `docs/quickstart.md`, and `docs/upgrading.md` for the first release. Update the tests that check those notes.
+2. Open a release PR that updates the version in `package.json` and `package-lock.json`, replaces `Unreleased` with the release date in `CHANGELOG.md`, and reviews every temporary pre-release notice listed under [Pre-release notices](#pre-release-notices), including those in `README.md`, `docs/quickstart.md`, `docs/upgrading.md`, `CHANGELOG.md`, `SECURITY.md`, `SUPPORT.md`, `CONTRIBUTING.md`, and `RELEASING.md`. Update or remove those notices, and update the tests that check them. Preserve historical release documentation.
 3. Run `npm run build`, `npm run test:offline`, `npm run test:package`, `npm test`, and `git diff --check`. Merge only after all required CI checks pass on `main`.
 4. From a clean checkout of the release commit, confirm `git status` is clean and the required CI checks for that commit passed.
 5. Run `npm pack --json` and inspect the tarball. Confirm it excludes `test/`, `.github/`, `.agent-qa/`, `sources/`, local state, lockfiles, and secrets. Confirm a clean install reports the expected version.
@@ -65,7 +83,8 @@ Before the first release, the maintainer must also resolve the Code of Conduct e
 
    Confirm the installed `veriqo --version` output matches `X.Y.Z`.
 10. Publish the GitHub Release draft. Confirm the tag, notes, and release status.
-11. After release, add an empty `## Unreleased` section at the top of `CHANGELOG.md`. Confirm the docs no longer say the release is unpublished.
+11. After release, add an empty `## Unreleased` section at the top of `CHANGELOG.md`, and update the "Current release status" section in `RELEASING.md`.
+12. Run a final repository-wide search across all tracked documentation and community-policy files for outdated pre-release statements, including `not yet`, `not published`, `not tagged`, `not released`, `unpublished`, and `planned first public release`. Confirm no outdated pre-release statements remain. Ignore matches in this checklist, historical release documentation, and conditional guidance for future releases. Update the tests that check release status.
 
 ## Release notes
 
