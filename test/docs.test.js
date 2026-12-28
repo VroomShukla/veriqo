@@ -1241,6 +1241,101 @@ test("package version, lockfile, changelog, and release status stay aligned", as
   );
 });
 
+test("first-release checklist covers all pre-release notices and requires a final repository-wide search", async () => {
+  const releasing = await readFile(join(repoRoot, "RELEASING.md"), "utf8");
+  const markdownFiles = await collectMarkdownFiles();
+  const preReleaseNoticePattern =
+    /\bnot yet\b[^.\n]*(?:tagged|released|published)|\b(?:tagged|released|published)\b[^.\n]*\bnot yet\b/i;
+  const filesWithNotices = [];
+  for (const file of markdownFiles) {
+    const content = await readFile(file, "utf8");
+    const hasNotice =
+      preReleaseNoticePattern.test(content) ||
+      /^##\s+\S+\s+-\s+Unreleased\s*$/m.test(content);
+    if (hasNotice) filesWithNotices.push(toRepoPath(file));
+  }
+  assert.ok(
+    filesWithNotices.includes("CHANGELOG.md"),
+    "the scan must find the pre-release notice in CHANGELOG.md",
+  );
+
+  function codePattern(repoPath) {
+    const escaped = repoPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`\`${escaped}\``);
+  }
+
+  const checklistStart = releasing.indexOf("## Release checklist");
+  assert.ok(checklistStart >= 0, "RELEASING.md must have a Release checklist section");
+  const nextSection = releasing.indexOf("\n## ", checklistStart + 1);
+  const checklist = releasing.slice(
+    checklistStart,
+    nextSection === -1 ? releasing.length : nextSection,
+  );
+  const firstReleaseStep = checklist.slice(
+    checklist.indexOf("\n2. "),
+    checklist.indexOf("\n3. "),
+  );
+  assert.match(
+    firstReleaseStep,
+    /review/i,
+    "release checklist step 2 must require a review of pre-release notices",
+  );
+  assert.match(firstReleaseStep, codePattern("CHANGELOG.md"));
+  for (const file of filesWithNotices) {
+    assert.match(
+      firstReleaseStep,
+      codePattern(file),
+      `release checklist step 2 must review the pre-release notice in ${file}`,
+    );
+  }
+  assert.match(
+    firstReleaseStep,
+    /historical release documentation/i,
+    "release checklist step 2 must preserve historical release documentation",
+  );
+
+  const noticesStart = releasing.indexOf("## Pre-release notices");
+  assert.ok(noticesStart >= 0, "RELEASING.md must have a Pre-release notices section");
+  const noticesEnd = releasing.indexOf("\n## ", noticesStart + 1);
+  const noticesSection = releasing.slice(
+    noticesStart,
+    noticesEnd === -1 ? releasing.length : noticesEnd,
+  );
+  assert.match(
+    noticesSection,
+    /temporary pre-release notices must be updated or removed/i,
+    "RELEASING.md must require updates to temporary pre-release notices",
+  );
+  assert.match(
+    noticesSection,
+    /historical release documentation must be preserved/i,
+    "RELEASING.md must require preservation of historical release documentation",
+  );
+  for (const file of filesWithNotices) {
+    assert.match(
+      noticesSection,
+      codePattern(file),
+      `pre-release notices section must list ${file}`,
+    );
+  }
+
+  assert.match(
+    checklist,
+    /final repository-wide search/i,
+    "release checklist must require a final repository-wide search",
+  );
+  assert.match(
+    checklist,
+    /all tracked documentation and community-policy files/i,
+    "the final search must cover all tracked documentation and community-policy files",
+  );
+  assert.match(
+    checklist,
+    /no outdated pre-release statements remain/i,
+    "the final search must confirm that no outdated pre-release statements remain",
+  );
+});
+
 test("documentation pages do not contain known contradictory or stale claims", async () => {
   const forbidden = [
     /fails with `REQUIREMENT_SET_NOT_FOUND` or `TASK_NOT_FOUND` when related records are missing/,
