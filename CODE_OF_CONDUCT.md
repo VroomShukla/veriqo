@@ -58,15 +58,10 @@ representative at an online or offline event.
 
 ## Enforcement
 
-**Enforcement contact status: blocked.** No dedicated, monitored private project
-contact is configured yet. Do not use a personal email address and do not open a
-public issue to report an incident. Before public launch, the maintainer must add
-a private contact method in this section.
-
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the maintainers through the dedicated private contact once it is
-listed here. All complaints will be reviewed and investigated promptly and
-fairly.
+reported to the community leaders responsible for enforcement at
+[vroomcode@gmail.com](mailto:vroomcode@gmail.com).
+All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
 reporter of any incident.

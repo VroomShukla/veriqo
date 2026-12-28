@@ -6,7 +6,7 @@ This guide is for maintainers. It covers versioning, changelog maintenance, Git 
 
 Veriqo 0.1.0 is the planned first public release. It is not yet tagged, released, or published on npm. Do not use the publication steps in this guide until the release is approved and the manual prerequisites are complete.
 
-Before the first release, the maintainer must also resolve the Code of Conduct enforcement contact blocker listed in [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and configure the repository settings required for release protection and private vulnerability reporting.
+Before the first release, the maintainer must also configure the repository settings required for release protection and private vulnerability reporting.
 
 ## Versioning policy
 
