@@ -1251,7 +1251,7 @@ test("package version, lockfile, changelog, and release status stay aligned", as
   );
 });
 
-test("release documentation is prepared and checklist keeps post-merge release steps", async () => {
+test("release documentation records the merged release PR and keeps pending post-merge release steps", async () => {
   const releasing = await readFile(join(repoRoot, "RELEASING.md"), "utf8");
   const markdownFiles = await collectMarkdownFiles();
   const preReleaseNoticePattern =
@@ -1307,28 +1307,47 @@ test("release documentation is prepared and checklist keeps post-merge release s
   );
   assert.match(
     currentStatus,
-    /Completed preparation:/,
-    "RELEASING.md must list completed release preparation",
+    /Completed:/,
+    "RELEASING.md must list completed release steps",
   );
   assert.match(
     currentStatus,
-    /Pending release gates:/,
+    /Release preparation is complete\./,
+    "RELEASING.md must state that release preparation is complete",
+  );
+  assert.match(
+    currentStatus,
+    /PR #5 has been merged into `main`/,
+    "RELEASING.md must state that PR #5 is merged into main",
+  );
+  assert.match(
+    currentStatus,
+    /All required CI checks passed on PR #5\./,
+    "RELEASING.md must state that the required PR checks passed",
+  );
+  const pendingStatusStart = currentStatus.indexOf("Pending release gates:");
+  assert.ok(
+    pendingStatusStart >= 0,
     "RELEASING.md must list pending release gates separately",
   );
+  const pendingStatus = currentStatus.slice(pendingStatusStart);
+  for (const [label, pattern] of [
+    ["post-merge verification and package inspection", /post-merge verification and package inspection/i],
+    ["annotated v0.1.0 tag", /annotated `v0\.1\.0` tag/],
+    ["draft GitHub Release", /draft GitHub Release/],
+    ["npm publication", /Publish Veriqo 0\.1\.0 to npm/],
+    ["final GitHub Release publication", /Publish the final GitHub Release/],
+  ]) {
+    assert.match(
+      pendingStatus,
+      pattern,
+      `RELEASING.md pending release gates must include ${label}`,
+    );
+  }
   assert.doesNotMatch(
     currentStatus,
-    /release preparation is complete in the release PR/i,
-    "RELEASING.md must not claim that release preparation is complete in a release PR",
-  );
-  assert.doesNotMatch(
-    currentStatus,
-    /release preparation is complete|release PR (?:is already|was|has been) (?:created|opened|merged)/i,
-    "RELEASING.md must not claim that a release PR exists or was completed",
-  );
-  assert.match(
-    currentStatus,
-    /no release PR exists/i,
-    "RELEASING.md must state that no release PR exists yet",
+    /\b(?:is|has been) (?:published|released|tagged)\b/i,
+    "RELEASING.md must not claim that the release is published",
   );
   for (const term of ["`Protect main` ruleset", "`Protect release tags` ruleset"]) {
     assert.ok(
@@ -1367,39 +1386,39 @@ test("release documentation is prepared and checklist keeps post-merge release s
     checklistStart,
     nextSection === -1 ? releasing.length : nextSection,
   );
-  const preparedStart = checklist.indexOf("### Prepared in the release PR");
-  const pendingStart = checklist.indexOf("### Pending release gates before merge");
-  const postMergeStart = checklist.indexOf("### After the release PR is merged");
+  const preparedStart = checklist.indexOf("### Completed in the release PR");
+  const mergeStart = checklist.indexOf("### Completed merge gates");
+  const postMergeStart = checklist.indexOf("### Pending after merge");
   assert.ok(
     preparedStart >= 0,
-    "release checklist must cover the contents prepared for the release PR",
+    "release checklist must cover the contents completed in the release PR",
   );
   assert.ok(
-    pendingStart > preparedStart,
-    "release checklist must separate pending release gates from prepared contents",
+    mergeStart > preparedStart,
+    "release checklist must separate completed merge gates from completed PR contents",
   );
   assert.ok(
-    postMergeStart > pendingStart,
-    "release checklist must separate post-merge steps from pending release gates",
+    postMergeStart > mergeStart,
+    "release checklist must separate pending post-merge steps from completed merge gates",
   );
-  const prepared = checklist.slice(preparedStart, pendingStart);
-  const pendingGates = checklist.slice(pendingStart, postMergeStart);
+  const prepared = checklist.slice(preparedStart, mergeStart);
+  const mergeGates = checklist.slice(mergeStart, postMergeStart);
   const postMerge = checklist.slice(postMergeStart);
 
   assert.match(
-    pendingGates,
-    /open the release PR/i,
-    "pending release gates must include opening the release PR",
+    mergeGates,
+    /release PR #5 was opened/i,
+    "completed merge gates must include opening release PR #5",
   );
   assert.match(
-    pendingGates,
+    mergeGates,
     /required CI checks/i,
-    "pending release gates must include required CI checks",
+    "completed merge gates must include required CI checks",
   );
   assert.match(
-    pendingGates,
+    mergeGates,
     /reviewed and merged/i,
-    "pending release gates must include PR review and merge",
+    "completed merge gates must include PR review and merge",
   );
   assert.doesNotMatch(
     prepared,
