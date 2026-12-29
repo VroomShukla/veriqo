@@ -16,9 +16,9 @@ Veriqo is tested in CI with Node.js 24 and Node.js 26 on GitHub-hosted Ubuntu, W
 
 ## Install
 
-**Release status:** `veriqo@0.1.0` is not yet published on npm. The install commands below apply after the first npm release. Until then, run from a source checkout with `npm run veriqo -- --help` (see [Contributing](CONTRIBUTING.md#development-setup)).
+**Release status:** Veriqo 0.1.0 is the first public release, planned for 2026-12-29. The install commands below apply after npm publication. Until publication, run from a source checkout with `npm run veriqo -- --help` (see [Contributing](CONTRIBUTING.md#development-setup)).
 
-After the npm release, install the package globally, then run `veriqo` commands:
+After npm publication, install the package globally, then run `veriqo` commands:
 
 ```sh
 npm install --global veriqo

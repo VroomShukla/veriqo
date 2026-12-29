@@ -202,7 +202,7 @@ For manual inspection, run `npm pack --json`, read the file list, and install th
 - **Package validation**: matrix of Ubuntu, Windows, and macOS with Node.js 24. Each job records `process.platform` and `process.arch` in the log and job summary. Runs the build and package validation, then creates the npm archive. It does not publish.
 - **Required browser tests**: Ubuntu with Node.js 24 for pull requests and `main`. Records `process.platform` and `process.arch` in the log and job summary. Installs pinned Playwright and Chromium without changing `package.json` or `package-lock.json`, runs required browser mode, and verifies both browser tests execute with no skips.
 
-Repository admins should configure branch protection so these checks are required: `Quality`, all six `Offline tests` matrix jobs, all three `Package validation` matrix jobs, and `Required browser tests`. The workflow file documents the checks but cannot configure repository branch protection.
+Repository admins should use the `Protect main` ruleset so these checks are required: `Quality`, all six `Offline tests` matrix jobs, all three `Package validation` matrix jobs, and `Required browser tests`. The workflow file documents the checks but cannot configure repository rulesets.
 
 `.github/workflows/optional-integrations.yml` runs optional checks on manual dispatch or a weekly schedule. Each job records `process.platform` and `process.arch` in the log and job summary. It runs an optional browser check on schedule and dispatch. Real-agent smoke tests run only on manual dispatch with explicit selected agents and configured secrets. It never runs on pull requests.
 
@@ -272,7 +272,7 @@ The project currently has no dependencies and no hosted services. Prefer built-i
 - Do not commit `.agent-qa/` state, generated packs, logs, or local configuration.
 - Do not include real prompts, keys, screenshots from private apps, or machine-specific paths.
 - Changes that affect users belong in [CHANGELOG.md](CHANGELOG.md). Follow the rules in [RELEASING.md](RELEASING.md) for versions and releases.
-- Veriqo 0.1.0 is not yet published on npm. Maintainers follow [RELEASING.md](RELEASING.md) when they prepare the first release. Contributors do not create tags, GitHub Releases, or npm publications.
+- Veriqo 0.1.0 is the first public release, planned for 2026-12-29. Maintainers follow [RELEASING.md](RELEASING.md) for release steps. Contributors do not create tags, GitHub Releases, or npm publications.
 
 ## License
 

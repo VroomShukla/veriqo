@@ -33,4 +33,4 @@ Do not open a public issue for a security problem. Read the [Security policy](SE
 
 Supported Node.js versions, platforms, and known limits are listed in [Contributing](CONTRIBUTING.md#supported-nodejs-and-platforms). Alpine Linux, musl libc, and architectures not used by the required CI runners are not tested or claimed as supported.
 
-Veriqo 0.1.0 is not yet published on npm. Until the first release, use [Contributing](CONTRIBUTING.md#development-setup) to run Veriqo from a source checkout.
+Veriqo 0.1.0 is the first public release, planned for 2026-12-29. Until npm publication, use [Contributing](CONTRIBUTING.md#development-setup) to run Veriqo from a source checkout.
