@@ -6,22 +6,24 @@ This guide is for maintainers. It covers versioning, changelog maintenance, Git 
 
 Veriqo 0.1.0 is the first public release, planned for 2026-12-29.
 
-Completed preparation:
+Completed:
 
+- Release preparation is complete.
 - Release-blocking repository settings are configured: the `Protect main` ruleset with pull-request, deletion, force-push, and strict required status checks; the `Protect release tags` ruleset; and private vulnerability reporting.
 - `package.json` and `package-lock.json` use version 0.1.0, and `CHANGELOG.md` has the dated release entry.
 - User-facing release-status documentation and `test/docs.test.js` are updated for the planned release.
-
-The prepared changes are in the `release-0.1.0` working tree. They are not committed yet, and no release PR exists.
+- PR #5 has been merged into `main` as merge commit `20cf5d9902538be7ec6855e2458a6c20ea6c58cc`.
+- All required CI checks passed on PR #5.
 
 Pending release gates:
 
-- Commit the prepared changes on the `release-0.1.0` branch and open the release PR.
-- Pass all required CI checks on the release commit.
-- Review and merge the release PR after all required CI checks pass.
-- Complete the post-merge and post-release steps in the release checklist.
+- Complete the post-merge verification and package inspection steps in the release checklist on `main`.
+- Create and push the annotated `v0.1.0` tag on the release commit.
+- Create a draft GitHub Release from that tag.
+- Publish Veriqo 0.1.0 to npm.
+- Publish the final GitHub Release.
 
-The release is not complete until the release PR is merged and the post-merge steps in the release checklist are done. Do not publish, tag, or create the GitHub Release before all required checks pass on the release commit.
+The release is not complete until the post-merge verification, package inspection, annotated tag, draft GitHub Release, npm publication, and final GitHub Release publication are done. Do not tag, create the GitHub Release, or publish to npm before the post-merge verification and package inspection pass.
 
 ## Versioning policy
 
@@ -70,7 +72,7 @@ Historical release documentation must be preserved. This includes changelog entr
 
 ## Release checklist
 
-### Prepared in the release PR
+### Completed in the release PR
 
 1. Code of Conduct enforcement contact is filled in. Release-blocking repository settings are configured: the `Protect main` ruleset with pull-request, deletion, force-push, and strict required status checks; the `Protect release tags` ruleset; and private vulnerability reporting.
 2. `package.json` and `package-lock.json` are at version `0.1.0`.
@@ -78,11 +80,11 @@ Historical release documentation must be preserved. This includes changelog entr
 4. User-facing release-status documentation is updated in `README.md`, `docs/quickstart.md`, `docs/upgrading.md`, `CHANGELOG.md`, `SECURITY.md`, `SUPPORT.md`, and `CONTRIBUTING.md`, with no claim that npm publication or the GitHub Release has happened. `RELEASING.md` and `test/docs.test.js` are updated to match.
 5. Local validation passes: `npm run build`, `npm test`, `npm run test:offline`, `npm run test:package`, `git diff --check`, and `npm pack --dry-run --json` package review.
 
-### Pending release gates before merge
+### Completed merge gates
 
-6. Commit the prepared changes on the release branch and open the release PR. All required CI checks must pass on the release commit. The release PR is reviewed and merged only after those checks pass.
+6. The prepared changes were committed on the `release-0.1.0` branch, and release PR #5 was opened. All required CI checks passed on the release commit. The release PR was reviewed and merged into `main` as merge commit `20cf5d9902538be7ec6855e2458a6c20ea6c58cc` only after those checks passed.
 
-### After the release PR is merged
+### Pending after merge
 
 7. From a clean checkout of the release commit on `main`, confirm `git status` is clean and the required CI checks for that commit passed.
 8. Run `npm pack --json` and inspect the tarball. Confirm it excludes `test/`, `.github/`, `.agent-qa/`, `sources/`, local state, lockfiles, and secrets. Confirm a clean install reports the expected version.
