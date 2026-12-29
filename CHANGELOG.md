@@ -2,9 +2,9 @@
 
 All notable changes to Veriqo are recorded here. The format follows Keep a Changelog.
 
-Veriqo 0.1.0 is the planned first public release. It is not yet tagged, released, or published on npm.
+Veriqo 0.1.0 is the first public release, planned for 2026-12-29.
 
-## 0.1.0 - Unreleased
+## 0.1.0 - 2026-12-29
 
 ### Added
 
@@ -36,7 +36,7 @@ Veriqo 0.1.0 is the planned first public release. It is not yet tagged, released
 - Added explicit test groups and commands: `test:offline`, `test:package`, `test:browser`, and `test:real-agents`. `npm test` keeps the full suite behavior.
 - Browser tests support required mode. Required mode fails when Playwright or Chromium is missing and verifies both tests run without skips.
 - Real-agent smoke tests require explicit agent selection and configured commands. Cursor and Google Antigravity remain manual-only.
-- Updated repository references to `https://github.com/VroomShukla/veriqo` and documented that 0.1.0 is not yet published on npm.
+- Updated repository references to `https://github.com/VroomShukla/veriqo` and documented the first public npm release.
 
 ### Security
 

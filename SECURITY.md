@@ -2,7 +2,7 @@
 
 Veriqo runs locally and handles prompts, requirements, verification plans, evidence, and reports under `.agent-qa/`. The [Security and privacy](docs/security-and-privacy.md) guide describes data flows, safe storage, and limits.
 
-Veriqo 0.1.0 is not yet published on npm or tagged. The supported-version policy below applies from the first public release.
+Veriqo 0.1.0 is the first public release, planned for 2026-12-29. The supported-version policy below applies to 0.1.x after publication.
 
 ## Supported versions
 

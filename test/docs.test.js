@@ -1177,8 +1177,13 @@ test("installation, malformed settings, and platform examples stay consistent", 
     assert.match(text, /npx veriqo init|npx veriqo --version/, `${label} must show npx usage`);
     assert.match(
       text,
-      /not yet published on npm/i,
-      `${label} must state that Veriqo 0.1.0 is not yet published on npm`,
+      /Veriqo 0\.1\.0 is the first public release, planned for 2026-12-29\./,
+      `${label} must state the planned first public release`,
+    );
+    assert.doesNotMatch(
+      text,
+      /\bnot yet\b[^.\n]*(?:tagged|released|published)/i,
+      `${label} must not contain an outdated pre-release notice`,
     );
   }
 
@@ -1223,8 +1228,8 @@ test("package version, lockfile, changelog, and release status stay aligned", as
   const versionPattern = pkg.version.replaceAll(".", "\\.");
   assert.match(
     changelog,
-    new RegExp(`^## ${versionPattern} - (?:Unreleased|\\d{4}-\\d{2}-\\d{2})$`, "m"),
-    "CHANGELOG.md must have a version heading for the package version",
+    new RegExp(`^## ${versionPattern} - 2026-12-29$`, "m"),
+    "CHANGELOG.md must have a dated heading for the package version",
   );
   const versionHeadings = [
     ...changelog.matchAll(/^## (\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?) - .+$/gm),
@@ -1236,33 +1241,124 @@ test("package version, lockfile, changelog, and release status stay aligned", as
   );
   assert.match(
     changelog,
-    /not yet[^.\n]*published on npm/i,
-    "CHANGELOG.md must not imply that the current version is published on npm",
+    /Veriqo 0\.1\.0 is the first public release, planned for 2026-12-29\./,
+    "CHANGELOG.md must describe the planned first public release",
+  );
+  assert.doesNotMatch(
+    changelog,
+    /\bnot yet\b[^.\n]*(?:tagged|released|published)/i,
+    "CHANGELOG.md must not contain an outdated pre-release notice",
   );
 });
 
-test("first-release checklist covers all pre-release notices and requires a final repository-wide search", async () => {
+test("release documentation is prepared and checklist keeps post-merge release steps", async () => {
   const releasing = await readFile(join(repoRoot, "RELEASING.md"), "utf8");
   const markdownFiles = await collectMarkdownFiles();
   const preReleaseNoticePattern =
     /\bnot yet\b[^.\n]*(?:tagged|released|published)|\b(?:tagged|released|published)\b[^.\n]*\bnot yet\b/i;
-  const filesWithNotices = [];
   for (const file of markdownFiles) {
+    const name = toRepoPath(file);
     const content = await readFile(file, "utf8");
-    const hasNotice =
-      preReleaseNoticePattern.test(content) ||
-      /^##\s+\S+\s+-\s+Unreleased\s*$/m.test(content);
-    if (hasNotice) filesWithNotices.push(toRepoPath(file));
+    const scanned =
+      name === "RELEASING.md"
+        ? stripFences(content).replace(/`[^`\n]*`/g, "")
+        : content;
+    assert.doesNotMatch(
+      scanned,
+      preReleaseNoticePattern,
+      `${name} must not contain an outdated pre-release notice`,
+    );
+    assert.doesNotMatch(
+      scanned,
+      /^##\s+\S+\s+-\s+Unreleased\s*$/m,
+      `${name} must not contain an Unreleased release heading`,
+    );
   }
-  assert.ok(
-    filesWithNotices.includes("CHANGELOG.md"),
-    "the scan must find the pre-release notice in CHANGELOG.md",
+
+  for (const repoPath of [
+    "README.md",
+    "docs/quickstart.md",
+    "docs/upgrading.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "CONTRIBUTING.md",
+    "RELEASING.md",
+  ]) {
+    const content = await readFile(join(repoRoot, repoPath), "utf8");
+    assert.match(
+      content,
+      /first public release, planned for 2026-12-29/,
+      `${repoPath} must describe the upcoming first public release`,
+    );
+  }
+
+  const statusStart = releasing.indexOf("## Current release status");
+  assert.ok(statusStart >= 0, "RELEASING.md must have a Current release status section");
+  const nextStatusSection = releasing.indexOf("\n## ", statusStart + 1);
+  const currentStatus = releasing.slice(
+    statusStart,
+    nextStatusSection === -1 ? releasing.length : nextStatusSection,
+  );
+  assert.match(
+    currentStatus,
+    /first public release, planned for 2026-12-29/,
+    "RELEASING.md must describe the planned first release",
+  );
+  assert.match(
+    currentStatus,
+    /Completed preparation:/,
+    "RELEASING.md must list completed release preparation",
+  );
+  assert.match(
+    currentStatus,
+    /Pending release gates:/,
+    "RELEASING.md must list pending release gates separately",
+  );
+  assert.doesNotMatch(
+    currentStatus,
+    /release preparation is complete in the release PR/i,
+    "RELEASING.md must not claim that release preparation is complete in a release PR",
+  );
+  assert.doesNotMatch(
+    currentStatus,
+    /release preparation is complete|release PR (?:is already|was|has been) (?:created|opened|merged)/i,
+    "RELEASING.md must not claim that a release PR exists or was completed",
+  );
+  assert.match(
+    currentStatus,
+    /no release PR exists/i,
+    "RELEASING.md must state that no release PR exists yet",
+  );
+  for (const term of ["`Protect main` ruleset", "`Protect release tags` ruleset"]) {
+    assert.ok(
+      currentStatus.includes(term),
+      `RELEASING.md current release status must name the ${term}`,
+    );
+  }
+  assert.doesNotMatch(
+    currentStatus,
+    /\b(?:branch|tag) protection\b/i,
+    "RELEASING.md must use ruleset names for configured GitHub settings",
   );
 
-  function codePattern(repoPath) {
-    const escaped = repoPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return new RegExp(`\`${escaped}\``);
-  }
+  const contributing = await readFile(join(repoRoot, "CONTRIBUTING.md"), "utf8");
+  assert.match(
+    contributing,
+    /`Protect main` ruleset/,
+    "CONTRIBUTING.md must use the Protect main ruleset name",
+  );
+  assert.doesNotMatch(
+    contributing,
+    /\bbranch protection\b/i,
+    "CONTRIBUTING.md must not refer to branch protection for configured GitHub settings",
+  );
+
+  assert.match(
+    releasing,
+    /historical release documentation must be preserved/i,
+    "RELEASING.md must require preservation of historical release documentation",
+  );
 
   const checklistStart = releasing.indexOf("## Release checklist");
   assert.ok(checklistStart >= 0, "RELEASING.md must have a Release checklist section");
@@ -1271,69 +1367,168 @@ test("first-release checklist covers all pre-release notices and requires a fina
     checklistStart,
     nextSection === -1 ? releasing.length : nextSection,
   );
-  const firstReleaseStep = checklist.slice(
-    checklist.indexOf("\n2. "),
-    checklist.indexOf("\n3. "),
+  const preparedStart = checklist.indexOf("### Prepared in the release PR");
+  const pendingStart = checklist.indexOf("### Pending release gates before merge");
+  const postMergeStart = checklist.indexOf("### After the release PR is merged");
+  assert.ok(
+    preparedStart >= 0,
+    "release checklist must cover the contents prepared for the release PR",
   );
-  assert.match(
-    firstReleaseStep,
-    /review/i,
-    "release checklist step 2 must require a review of pre-release notices",
+  assert.ok(
+    pendingStart > preparedStart,
+    "release checklist must separate pending release gates from prepared contents",
   );
-  assert.match(firstReleaseStep, codePattern("CHANGELOG.md"));
-  for (const file of filesWithNotices) {
-    assert.match(
-      firstReleaseStep,
-      codePattern(file),
-      `release checklist step 2 must review the pre-release notice in ${file}`,
-    );
-  }
-  assert.match(
-    firstReleaseStep,
-    /historical release documentation/i,
-    "release checklist step 2 must preserve historical release documentation",
+  assert.ok(
+    postMergeStart > pendingStart,
+    "release checklist must separate post-merge steps from pending release gates",
   );
-
-  const noticesStart = releasing.indexOf("## Pre-release notices");
-  assert.ok(noticesStart >= 0, "RELEASING.md must have a Pre-release notices section");
-  const noticesEnd = releasing.indexOf("\n## ", noticesStart + 1);
-  const noticesSection = releasing.slice(
-    noticesStart,
-    noticesEnd === -1 ? releasing.length : noticesEnd,
-  );
-  assert.match(
-    noticesSection,
-    /temporary pre-release notices must be updated or removed/i,
-    "RELEASING.md must require updates to temporary pre-release notices",
-  );
-  assert.match(
-    noticesSection,
-    /historical release documentation must be preserved/i,
-    "RELEASING.md must require preservation of historical release documentation",
-  );
-  for (const file of filesWithNotices) {
-    assert.match(
-      noticesSection,
-      codePattern(file),
-      `pre-release notices section must list ${file}`,
-    );
-  }
+  const prepared = checklist.slice(preparedStart, pendingStart);
+  const pendingGates = checklist.slice(pendingStart, postMergeStart);
+  const postMerge = checklist.slice(postMergeStart);
 
   assert.match(
-    checklist,
+    pendingGates,
+    /open the release PR/i,
+    "pending release gates must include opening the release PR",
+  );
+  assert.match(
+    pendingGates,
+    /required CI checks/i,
+    "pending release gates must include required CI checks",
+  );
+  assert.match(
+    pendingGates,
+    /reviewed and merged/i,
+    "pending release gates must include PR review and merge",
+  );
+  assert.doesNotMatch(
+    prepared,
+    /reviewed and merged|required CI checks|release preparation is complete|PR (?:is|has been) (?:created|opened|merged)/i,
+    "prepared-for-PR checklist must not claim that the PR is complete or include pending CI and merge gates",
+  );
+  assert.match(
+    prepared,
+    /`npm test`[^.\n]*`npm run test:offline`/,
+    "prepared-for-PR checklist must keep npm test and the explicit npm run test:offline gate",
+  );
+
+  const releaseStepPatterns = [
+    ["annotated tag creation", /git tag -a vX\.Y\.Z/],
+    ["tag push", /git push origin vX\.Y\.Z/],
+    ["GitHub Release draft", /Create a draft GitHub Release/],
+    ["npm two-factor authentication", /two-factor authentication/i],
+    ["public npm publish", /npm publish --access public/],
+    ["registry and install verification", /npm view veriqo@X\.Y\.Z version dist\.tarball dist-tags/],
+    ["installed version check", /veriqo --version/],
+    ["GitHub Release publication", /Publish the GitHub Release draft/],
+  ];
+  for (const [label, pattern] of releaseStepPatterns) {
+    assert.doesNotMatch(
+      prepared,
+      pattern,
+      `prepared-for-PR checklist must not include ${label}`,
+    );
+    assert.match(postMerge, pattern, `post-merge checklist must keep ${label}`);
+  }
+
+  const publishStepStart = postMerge.indexOf("\n11. ");
+  const publishStepEnd = postMerge.indexOf("\n12. ");
+  assert.ok(
+    publishStepStart >= 0 && publishStepEnd > publishStepStart,
+    "post-merge checklist must have an npm publishing step",
+  );
+  const publishStep = postMerge.slice(publishStepStart, publishStepEnd);
+  assert.match(
+    publishStep,
+    /two-factor authentication is required/i,
+    "npm publishing step must explicitly require two-factor authentication",
+  );
+  assert.match(
+    publishStep,
+    /npm publish --access public/,
+    "npm publishing step must use public npm publishing",
+  );
+
+  const postReleaseStart = postMerge.indexOf("\n14. ");
+  const postReleaseEnd = postMerge.indexOf("\n15. ");
+  assert.ok(
+    postReleaseStart >= 0 && postReleaseEnd > postReleaseStart,
+    "post-merge checklist must have post-release update steps",
+  );
+  const postRelease = postMerge.slice(postReleaseStart, postReleaseEnd);
+  assert.match(
+    postRelease,
+    /After successful npm and GitHub Release publication/i,
+    "post-release checklist must start after successful publication",
+  );
+  assert.match(
+    postRelease,
+    /remove or update all future-release wording/i,
+    "post-release checklist must require removing or updating future-release wording",
+  );
+  for (const repoPath of [
+    "README.md",
+    "docs/quickstart.md",
+    "docs/upgrading.md",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "CONTRIBUTING.md",
+    "RELEASING.md",
+    "CHANGELOG.md",
+    "test/docs.test.js",
+  ]) {
+    assert.ok(
+      postRelease.includes(repoPath),
+      `post-release checklist must include ${repoPath}`,
+    );
+  }
+
+  const searchStepStart = postMerge.indexOf("\n15. ");
+  assert.ok(searchStepStart >= 0, "post-merge checklist must have a final search step");
+  const searchStep = postMerge.slice(searchStepStart);
+  assert.match(
+    searchStep,
     /final repository-wide search/i,
     "release checklist must require a final repository-wide search",
   );
   assert.match(
-    checklist,
-    /all tracked documentation and community-policy files/i,
-    "the final search must cover all tracked documentation and community-policy files",
+    searchStep,
+    /all tracked documentation, community-policy files, and documentation tests/i,
+    "the final search must cover all tracked documentation, community-policy files, and documentation tests",
   );
   assert.match(
-    checklist,
-    /no outdated pre-release statements remain/i,
-    "the final search must confirm that no outdated pre-release statements remain",
+    searchStep,
+    /including `RELEASING\.md`/,
+    "the final search must include RELEASING.md",
   );
+  assert.match(
+    searchStep,
+    /no outdated user-facing release-status notices remain/i,
+    "the final search must confirm that no outdated user-facing notices remain",
+  );
+  assert.match(
+    searchStep,
+    /do not treat matches in this checklist or other intentional maintainer instructions as user-facing notices/i,
+    "the final search must exempt intentional maintainer instructions",
+  );
+  for (const term of [
+    "planned for 2026-12-29",
+    "Until publication",
+    "Until npm publication",
+    "after npm publication",
+    "after publication",
+    "not yet",
+    "not published",
+    "not tagged",
+    "not released",
+    "unpublished",
+    "planned first public release",
+  ]) {
+    assert.ok(
+      searchStep.includes(`\`${term}\``),
+      `post-release search terms must include ${term}`,
+    );
+  }
 });
 
 test("documentation pages do not contain known contradictory or stale claims", async () => {
